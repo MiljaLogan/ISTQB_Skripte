@@ -1,0 +1,58 @@
+
+name: Python Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Code auschecken
+      uses: actions/checkout@v4
+      
+    - name: Python installieren
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.14'
+        
+    - name: Dependencies installieren
+      run: |
+        pip install --upgrade pip
+        pip install pytest pytest-cov
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        
+    - name: Debug - Projektstruktur anzeigen
+      run: |
+        echo "=== Current Directory ==="
+        pwd
+        echo ""
+        echo "=== Directory Structure ==="
+        ls -la
+        echo ""
+        echo "=== Find all Python files ==="
+        find . -name "*.py" -type f
+        echo ""
+        echo "=== Find all test files ==="
+        find . -name "test_*.py" -o -name "*_test.py"
+        echo ""
+        echo "=== Python Path ==="
+        python -c "import sys; print('\n'.join(sys.path))"
+        
+    - name: Tests ausführen
+      run: |
+        # PYTHONPATH setzen (aktuelles Verzeichnis)
+        export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+        
+        # Pytest mit ausführlicher Ausgabe
+        pytest -v --tb=short
+        
+    - name: Tests mit Coverage ausführen (optional)
+      if: always()
+      run: |
+        export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+        pytest --cov=. --cov-report=term-missing -v
